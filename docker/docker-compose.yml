@@ -1,0 +1,11 @@
+services:
+  keygen-portal:
+    image: amphidrom/keygen-portal:latest
+    environment:
+        - VITE_KEYGEN_HOST=keygen.localhost
+        - VITE_KEYGEN_VERSION=1.8
+        - VITE_KEYGEN_ACCOUNT_ID=bedd4f90-4c78-49e0-87a1-c2abf26eb364
+        - VITE_KEYGEN_EDITION=CE
+        - VITE_KEYGEN_MODE=singleplayer
+        - VITE_ALLOWED_HOSTS=localhost,api.keygen.localhost,127.0.0.1
+        - VITE_SENTRY_ENVIRONMENT=production
