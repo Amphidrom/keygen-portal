@@ -26,13 +26,15 @@ COPY . .
 RUN pnpm generate:routes && pnpm exec tsc -b && pnpm exec vite build --config vite.config.runtime.ts
 
 
-FROM nginx:1.27-alpine AS runner
+# unprivileged variant: runs as UID 101, no chown at startup — works under
+# k8s securityContext (runAsNonRoot, dropped capabilities)
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 
 COPY ./docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-COPY ./docker/entrypoint.sh /docker-entrypoint.d/99-config.sh
-RUN chmod +x /docker-entrypoint.d/99-config.sh
+# --chmod instead of RUN chmod: the image user (101) may not chmod root-owned files
+COPY --chmod=0755 ./docker/entrypoint.sh /docker-entrypoint.d/99-config.sh
 
 EXPOSE 5678
 
