@@ -27,8 +27,16 @@ RUN pnpm generate:routes && pnpm exec tsc -b && pnpm exec vite build --config vi
 
 
 # unprivileged variant: runs as UID 101, no chown at startup — works under
-# k8s securityContext (runAsNonRoot, dropped capabilities)
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
+# k8s securityContext (runAsNonRoot, dropped capabilities).
+# Official image instead of nginxinc/nginx-unprivileged, which has no 1.30.7
+# (NGINX2Root fix, CVE-2026-123007 et al.) yet; the RUN below and the temp
+# paths in docker/nginx.conf mirror its changes. Switch back once
+# nginx-unprivileged:1.30.7-alpine exists.
+FROM nginx:1.30.7-alpine AS runner
+
+RUN sed -i -e '/^user /d' -e 's,^pid .*,pid /tmp/nginx.pid;,' /etc/nginx/nginx.conf \
+    && chown -R 101:0 /var/cache/nginx \
+    && chmod -R g+w /var/cache/nginx
 
 COPY ./docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
@@ -37,5 +45,7 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 COPY --chmod=0755 ./docker/entrypoint.sh /docker-entrypoint.d/99-config.sh
 
 EXPOSE 5678
+
+USER 101
 
 CMD ["nginx", "-g", "daemon off;"]
